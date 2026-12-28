@@ -65,7 +65,7 @@ The mid-semester exam falls in week 6 (Feb 1 – Feb 5).
 
 ### Part 1: Planning
 
-- [*] Instruction set specification (`docs/isa_spec.md`)
+-  Instruction set specification (`docs/isa_spec.md`)
 - [ ] Pipeline and datapath diagram
 - [ ] Control and status signal table
 - [ ] Verification and test plan

@@ -6,7 +6,7 @@ CO5020 Advanced Computer Architecture, Group 15, Department of Computer Engineer
 
 > **Status:** planning. No processor code has been written yet. Progress is tracked in the checklists below.
 
-This page is a summary. See the [full implementation plan](docs/implementation_plan.md) for instruction lists, control signals, hazard conditions and test details.
+This page is a summary. See the [full implementation plan](docs/implementation_plan.md) for instruction lists, control signals, hazard conditions and test details. The [step-by-step guide](docs/step_by_step_guide.md) explains how to carry out each step.
 
 ## Team
 

@@ -1,10 +1,12 @@
 # RV32IM Pipelined Processor
 
-A 32-bit RISC-V processor written in Verilog, implementing the RV32I base integer instruction set and the M extension (multiply and divide) on a five-stage pipeline.
+A 32-bit RISC-V processor written in Verilog, implementing the RV32I base integer instruction set and the M extension (multiply and divide) on a five-stage pipeline, with instruction and data caches.
 
-CO502 Advanced Computer Architecture, Group 15, Department of Computer Engineering, University of Peradeniya.
+CO5020 Advanced Computer Architecture, Group 15, Department of Computer Engineering, University of Peradeniya.
 
 > **Status:** planning. No processor code has been written yet. Progress is tracked in the checklists below.
+
+This page is a summary. See the [full implementation plan](docs/implementation_plan.md) for instruction lists, control signals, hazard conditions and test details.
 
 ## Team
 
@@ -22,100 +24,88 @@ IF  ->  ID  ->  EX  ->  MEM  ->  WB
 
 | Stage | Work done |
 |---|---|
-| IF | Fetch the instruction and update the PC |
+| IF | Fetch the instruction through the instruction cache and update the PC |
 | ID | Decode, read registers, generate the immediate |
 | EX | ALU, multiply/divide, resolve branches and jumps |
-| MEM | Read or write data memory |
+| MEM | Read or write memory through the data cache |
 | WB | Write the result to the register file |
 
-The plan assumes simulation only, with no caches or FPGA target. Update it if the lab requirements differ.
+Main design decisions:
 
-## Project plan
+- **Branches and jumps** are resolved in EX, so a taken branch or jump flushes two instructions.
+- **Multiply and divide** use a single-cycle behavioural unit in EX, with a stall signal reserved for a multi-cycle version.
+- **Caches** connect to the CPU through a standard interface with `icache_stall` and `dcache_stall`. Their internal organisation is decided in Part 3.
 
-Each phase must work before the next one starts.
+## Tools
 
-### Phase 0: Setup
+- **Verilog**, simulated with Icarus Verilog (`iverilog` and `vvp`)
+- **GTKWave** for viewing waveforms
+- **Python 3** for the assembler and the regression test runner
 
-- [ ] Confirm required features and deadlines from the lab sheet
-- [ ] Install Icarus Verilog, GTKWave and a RISC-V assembler or simulator (RARS or Venus)
-- [ ] Simulate a small adder and view its waveform
+## Schedule
 
-**Done when:** every member can simulate a module and trace `add`, `lw` and `beq` through the five stages.
+| Week | Dates (approx.) | Focus |
+|---|---|---|
+| 1 | Dec 28 – Jan 3 | Step 0 and Part 1: setup and planning |
+| 2 | Jan 4 – Jan 10 | Part 2: ALU, multiply/divide, register file, control unit |
+| 3 | Jan 11 – Jan 17 | Rest of Part 2; Part 3 caches and assembler |
+| 4 | Jan 18 – Jan 24 | Part 3: integrated CPU running `NOP`-padded programs |
+| 5 | Jan 25 – Jan 31 | Part 4: hazard handling |
+| 6 | Feb 1 – Feb 7 | Part 4: stress tests and documentation |
 
-### Phase 1: Design on paper
+The mid-semester exam falls in week 6 (Feb 1 – Feb 5).
 
-- [ ] Instruction table: format, opcode, `funct3`, `funct7`
-- [ ] Control signal table
-- [ ] Datapath diagram, including the pipeline registers
-- [ ] Module interfaces: port names and widths
+## Progress
 
-**Done when:** the team has agreed on all four.
+### Step 0: Setup
 
-### Phase 2: Individual modules
+- [ ] All members can run a simulation in Icarus Verilog and view it in GTKWave
+- [ ] Create the directory structure
+- [ ] Complete the project page and supervisor details
 
-Each module needs a self-checking testbench and a review by another member.
+### Part 1: Planning
+
+- [ ] Instruction set specification (`docs/isa_spec.md`)
+- [ ] Pipeline and datapath diagram
+- [ ] Control and status signal table
+- [ ] Verification and test plan
+
+### Part 2: Hardware units
+
+Each unit is built together with its testbench.
 
 - [ ] ALU
-- [ ] Branch comparator
-- [ ] Register file (`x0` always reads 0)
-- [ ] Immediate generator
+- [ ] Multiply/divide unit, including division by zero and signed overflow
+- [ ] Register file
 - [ ] Control unit
-- [ ] Program counter
-- [ ] Instruction memory
-- [ ] Data memory (byte, half and word access)
+- [ ] Immediate generator
+- [ ] Branch unit
+- [ ] Pipeline registers with stall and flush inputs
 
-**Done when:** every testbench passes.
+### Part 3: Integration
 
-### Phase 3: Single-cycle CPU
+- [ ] Instruction cache, data cache and main memory, with timing assumptions documented
+- [ ] RV32IM assembler in Python, with unit tests
+- [ ] Pipelined CPU (`src/cpu_top.v`) without hazard handling
+- [ ] `NOP`-padded test programs give correct results
 
-- [ ] Arithmetic and logic instructions
-- [ ] Loads and stores
-- [ ] Branches
-- [ ] `jal`, `jalr`, `lui`, `auipc`
+### Part 4: Hazard handling and documentation
 
-**Done when:** small test programs give correct results. This version is the reference for checking the pipeline.
-
-### Phase 4: Basic pipeline
-
-- [ ] Add the IF/ID, ID/EX, EX/MEM and MEM/WB registers
-- [ ] Carry control signals through the pipeline
-- [ ] Run the Phase 3 programs with `nop`s inserted around hazards
-
-**Done when:** results match the single-cycle CPU.
-
-### Phase 5: Hazard handling
-
-- [ ] Forward from EX/MEM and MEM/WB to EX
-- [ ] Handle reading and writing a register in the same cycle
-- [ ] Stall for one cycle on load-use hazards
-- [ ] Flush wrongly fetched instructions on taken branches and jumps
-
-**Done when:** all programs run correctly without added `nop`s.
-
-### Phase 6: M extension
-
-- [ ] `mul`, `mulh`, `mulhsu`, `mulhu`
-- [ ] `div`, `divu`, `rem`, `remu`, using a multi-cycle divider that stalls the pipeline
-- [ ] Division by zero and signed overflow (`-2^31 / -1`)
-
-**Done when:** all eight instructions pass, including the special cases and hazards with neighbouring instructions.
-
-### Phase 7: Final testing and documentation
-
-- [ ] Run the official `riscv-tests` for RV32I and RV32M
-- [ ] Run larger programs: Fibonacci, sorting, matrix multiplication
-- [ ] Measure CPI and explain the stalls and flushes
-- [ ] Complete the documentation and [project page](docs/README.md)
-
-**Done when:** all tests pass and the results are documented.
+- [ ] Forwarding from EX/MEM and MEM/WB to EX
+- [ ] Load-use stall
+- [ ] Flush on taken branches and jumps
+- [ ] Pipeline stalls on cache misses
+- [ ] Test programs without `NOP`s match the reference results
+- [ ] Final documentation, test results and instructions to reproduce every simulation
 
 ## Planned repository structure
 
 ```text
-rtl/        Verilog source
-tb/         Testbenches
-programs/   Assembly test programs
-docs/       Project page, diagrams and results
+src/         Verilog modules
+tb/          Unit and full-CPU testbenches
+assembler/   Python RV32IM assembler and its tests
+programs/    Assembly test programs and generated machine code
+docs/        Implementation plan, project page and diagrams
 ```
 
 Only `docs/` exists so far.
